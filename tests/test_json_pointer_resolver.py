@@ -42,6 +42,15 @@ class PointerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "array index"):
             resolve(["x"], "/00")
 
+    def test_non_ascii_digits_rejected_as_array_indexes(self):
+        for token in ("٠", "１", "²"):
+            with self.subTest(token=token), self.assertRaisesRegex(ValueError, "invalid array index"):
+                resolve(["x"], f"/{token}")
+
+    def test_very_long_array_index_is_out_of_range(self):
+        with self.assertRaisesRegex(ValueError, "out of range"):
+            resolve(["x"], "/" + "9" * 5000)
+
     def test_cannot_traverse_scalar(self):
         with self.assertRaisesRegex(ValueError, "cannot traverse"):
             resolve({"x": 2}, "/x/y")

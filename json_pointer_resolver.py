@@ -30,11 +30,12 @@ def resolve(document: Any, pointer: str) -> Any:
                 raise ValueError(f"object has no member {token!r}")
             current = current[token]
         elif isinstance(current, list):
-            if not token.isdigit() or (len(token) > 1 and token.startswith("0")):
+            if not token or any(char < "0" or char > "9" for char in token) or (len(token) > 1 and token.startswith("0")):
                 raise ValueError(f"invalid array index {token!r}")
+            maximum = str(len(current) - 1)
+            if not current or len(token) > len(maximum) or (len(token) == len(maximum) and token > maximum):
+                raise ValueError(f"array index {token!r} is out of range")
             index = int(token)
-            if index >= len(current):
-                raise ValueError(f"array index {index} is out of range")
             current = current[index]
         else:
             raise ValueError(f"cannot traverse into {type(current).__name__}")
