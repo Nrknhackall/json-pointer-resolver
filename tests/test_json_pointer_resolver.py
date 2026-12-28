@@ -1,4 +1,10 @@
+import json
+import os
+import subprocess
+import sys
+import tempfile
 import unittest
+from pathlib import Path
 
 from json_pointer_resolver import resolve
 
@@ -54,6 +60,27 @@ class PointerTests(unittest.TestCase):
     def test_cannot_traverse_scalar(self):
         with self.assertRaisesRegex(ValueError, "cannot traverse"):
             resolve({"x": 2}, "/x/y")
+
+    def test_cli_escapes_lone_surrogate_and_preserves_unicode(self):
+        with tempfile.TemporaryDirectory() as directory:
+            input_path = Path(directory) / "input.json"
+            input_path.write_text(r'{"surrogate":"\ud800","text":"日本語"}', encoding="utf-8")
+            script = Path(__file__).resolve().parents[1] / "json_pointer_resolver.py"
+            env = os.environ.copy()
+            env["PYTHONIOENCODING"] = "utf-8"
+            result = subprocess.run(
+                [sys.executable, str(script), str(input_path), ""],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                env=env,
+                check=False,
+            )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(r"\ud800", result.stdout)
+        self.assertIn("日本語", result.stdout)
+        self.assertEqual(json.loads(result.stdout), {"surrogate": "\ud800", "text": "日本語"})
 
 
 if __name__ == "__main__":

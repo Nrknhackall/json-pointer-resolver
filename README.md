@@ -2,6 +2,8 @@
 
 Resolve an [RFC 6901](https://www.rfc-editor.org/rfc/rfc6901) JSON Pointer against a UTF-8 JSON document and print the addressed value as JSON. Supports object members, array indexes, empty property names, and the `~0`/`~1` escape sequences.
 
+Output keeps ordinary Unicode readable and escapes lone surrogate code points so accepted JSON input always produces valid UTF-8-compatible JSON text.
+
 ## Requirements
 
 - Python 3.11 or later
