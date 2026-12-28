@@ -42,6 +42,15 @@ def resolve(document: Any, pointer: str) -> Any:
     return current
 
 
+def _json_text(value: Any) -> str:
+    """Serialize JSON while keeping lone surrogates escaped and other Unicode readable."""
+    serialized = json.dumps(value, ensure_ascii=False, indent=2)
+    return "".join(
+        f"\\u{ord(char):04x}" if 0xD800 <= ord(char) <= 0xDFFF else char
+        for char in serialized
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Resolve an RFC 6901 JSON Pointer from a JSON file.")
     parser.add_argument("file", help="UTF-8 JSON document")
@@ -53,8 +62,7 @@ def main(argv: list[str] | None = None) -> int:
     except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as exc:
         print(f"json-pointer-resolver: {exc}", file=sys.stderr)
         return 2
-    json.dump(result, sys.stdout, ensure_ascii=False, indent=2)
-    sys.stdout.write("\n")
+    sys.stdout.write(_json_text(result) + "\n")
     return 0
 
 
